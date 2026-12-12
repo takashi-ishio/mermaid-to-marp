@@ -23,7 +23,7 @@ code.inline { display:inline; padding:1px 5px; user-select:auto; color:#162f38; 
 #stage { position:fixed; left:-20000px; top:0; width:1200px; height:800px; visibility:hidden; pointer-events:none }
 </style>
 <main>
-<h1>Mermaid Live Editor の SVG を Marp で拡大縮小できるようにする</h1>
+<h1>Mermaid Live Editor の SVG を Marp で拡大縮小できる形式に変換するツール</h1>
 <p>Mermaid Live Editor でダウンロードした SVG は、幅と高さが 100% で表示範囲（viewBox）を持たず、エディター上でのスクロールや拡大の状態も残っています。そのため Marp で <code class="inline">![h:350](図.svg)</code> のようにサイズを指定すると、図が拡大縮小されずに一部だけが表示されます。</p>
 <p>このツールは、図全体が収まる表示範囲と大きさを書き込み、エディターの表示状態を取り除いて、末尾に <code class="inline">-marp.svg</code> を付けたファイルとして自動保存します。</p>
 <div id="drop">
