@@ -15,15 +15,15 @@ paginate: true
 
 Mermaid Live Editor で作成した SVG は、そのままでは marp の図として使用できない
 
-`![h:350](./example1.svg)` で記述すると、サイズの拡大ではなく、一部だけが表示されてしまう
+`![h:350](./example.svg)` で記述すると、サイズの拡大ではなく、一部だけが表示されてしまう
 
-![h:350](./example1.svg)
+![h:350](./example.svg)
 
 ---
 
 ## ツールが出力する SVG ファイルの例
 
-![h:450](./example1-marp.svg)
+![h:450](./example-marp.svg)
 
 ---
 
