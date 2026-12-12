@@ -23,8 +23,7 @@ https://takashi-ishio.github.io/mermaid-to-marp/
 ## ファイル一覧
 
 **変換ツール**
-- mermaid-to-marp.html - SVG から marp 対応ファイルへの変換ツール。GPT-6.3 Astra が生成したもので、人間の手は加わっていません。
-
+- mermaid-to-marp.html - SVG から marp 対応ファイルへの変換ツール
 
 **入力ファイルのサンプル**
 - example.mmd - Mermaid 記法のサンプルファイル
