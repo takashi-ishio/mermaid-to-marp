@@ -14,6 +14,12 @@ Mermaid Live Editor を使うと mermaid 記法から SVG を作成すること�
 
 ツールは HTML 内部で動作する JavaScript となっています。HTMLをダウンロードすれば、オフライン環境でも使うことができます。
 
+### オンラインでの利用
+
+以下の URL から GitHub Pages 経由でこのツールにアクセスできます：
+
+https://takashi-ishio.github.io/mermaid-to-marp/
+
 ## ファイル一覧
 
 **変換ツール**
