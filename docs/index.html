@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'">
-<title>Mermaid SVG を Marp 用に変換</title>
+<title>Mermaid Live Editor の SVG を Marp で拡大縮小できる形式に変換するツール</title>
 <style>
 * { box-sizing:border-box }
 body { margin:0; color:#162f38; background:#f4f7f7; font:16px/1.7 system-ui,"Yu Gothic UI",sans-serif }
@@ -19,11 +19,13 @@ section { background:white; padding:22px; border-radius:14px; border:1px solid #
 img { display:block; width:100%; height:260px; object-fit:contain; margin:15px auto }
 small { display:block; color:#50646c; margin-top:14px }
 code { display:block; background:#edf4f4; padding:10px; border-radius:6px; user-select:all; font-size:14px }
+code.inline { display:inline; padding:1px 5px; user-select:auto; color:#162f38; white-space:nowrap }
 #stage { position:fixed; left:-20000px; top:0; width:1200px; height:800px; visibility:hidden; pointer-events:none }
 </style>
 <main>
-<h1>Mermaid SVG を Marp 用に変換</h1>
-<p>図全体が収まるように表示範囲を調整し、末尾に -marp.svg を付けて自動保存します。</p>
+<h1>Mermaid Live Editor の SVG を Marp で拡大縮小できる形式に変換するツール</h1>
+<p>Mermaid Live Editor でダウンロードした SVG は、幅と高さが 100% で表示範囲（viewBox）を持たず、エディター上でのスクロールや拡大の状態も残っています。そのため Marp で <code class="inline">![h:350](図.svg)</code> のようにサイズを指定すると、図が拡大縮小されずに一部だけが表示されます。</p>
+<p>このツールは、図全体が収まる表示範囲と大きさを書き込み、エディターの表示状態を取り除いて、末尾に <code class="inline">-marp.svg</code> を付けたファイルとして自動保存します。</p>
 <div id="drop">
 <svg width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="#007267" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
 <path d="M24 6v25m-10-10 10 10 10-10M6 29v9q0 4 4 4h28q4 0 4-4v-9"/>
@@ -53,16 +55,72 @@ const save = byId('save');
 let currentUrl;
 let busy = false;
 
+// 異常な入力で処理が止まらなくなるのを防ぐ上限。
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
+const MAX_ELEMENTS = 50000;
+const MAX_USES = 2000;
+const MAX_DEPTH = 200;
+const MAX_EXPANDED = 200000;
+
+// use の参照先を展開したときの要素数を見積もり、入れ子の use による爆発や循環参照を拒否する。
+function checkExpandedSize(xml, svg) {
+  const memo = new Map();
+  const visiting = new Set();
+  const tooLarge = () => new Error('use の展開後の要素数が多すぎます（上限 ' + MAX_EXPANDED + '）。');
+  const size = element => {
+    if (memo.has(element)) return memo.get(element);
+    if (visiting.has(element)) throw new Error('use が循環参照しています。');
+    visiting.add(element);
+    let total = 1;
+    for (const child of element.children) {
+      total += size(child);
+      if (total > MAX_EXPANDED) throw tooLarge();
+    }
+    if (element.localName === 'use') {
+      const ref = (element.getAttribute('href') ??
+        element.getAttributeNS('http://www.w3.org/1999/xlink', 'href') ?? '').trim();
+      const target = ref.startsWith('#') ? xml.getElementById(ref.slice(1)) : null;
+      if (target) total += size(target);
+      if (total > MAX_EXPANDED) throw tooLarge();
+    }
+    visiting.delete(element);
+    memo.set(element, total);
+    return total;
+  };
+  size(svg);
+}
+
 function parseDiagram(source) {
+  // 実体の展開はパース中に起こるため、DOCTYPE はパース前に拒否する。
+  if (/<!DOCTYPE|<!ENTITY/i.test(source)) {
+    throw new Error('DOCTYPE や実体宣言を含む SVG には対応していません。');
+  }
   const xml = new DOMParser().parseFromString(source, 'image/svg+xml');
   const svg = xml.documentElement;
   if (svg.localName !== 'svg' || svg.namespaceURI !== 'http://www.w3.org/2000/svg' ||
       xml.querySelector('parsererror')) {
     throw new Error('SVG を読み取れません。Mermaid から書き出した SVG を選択してください。');
   }
+  const elements = [svg, ...svg.querySelectorAll('*')];
+  if (elements.length > MAX_ELEMENTS) {
+    throw new Error('要素数が多すぎます（上限 ' + MAX_ELEMENTS + '）。');
+  }
+  if (svg.querySelectorAll('use').length > MAX_USES) {
+    throw new Error('use 要素が多すぎます（上限 ' + MAX_USES + '）。');
+  }
+  checkExpandedSize(xml, svg);
+  const depth = new Map([[svg, 0]]);
+  for (const element of elements) {
+    if (element === svg) continue;
+    const d = depth.get(element.parentNode) + 1;
+    if (d > MAX_DEPTH) {
+      throw new Error('入れ子が深すぎます（上限 ' + MAX_DEPTH + '）。');
+    }
+    depth.set(element, d);
+  }
   // 静的な図だけを計測用 DOM に挿入する。
-  const blocked = /^(script|iframe|frame|object|embed|link|meta|base|animate.*|set|discard|handler|audio|video)$/i;
-  for (const element of [svg, ...svg.querySelectorAll('*')]) {
+  const blocked = /^(script|iframe|frame|object|embed|link|meta|base|animate.*|set|discard|handler|audio|video|template)$/i;
+  for (const element of elements) {
     if (blocked.test(element.localName)) {
       element.remove();
       continue;
@@ -118,6 +176,10 @@ async function handleFiles(files) {
   const status = byId('status');
   if (files.length !== 1 || !/\.svg$/i.test(files[0].name)) {
     status.textContent = '拡張子が .svg のファイルを 1 つ選択してください。';
+    return;
+  }
+  if (files[0].size > MAX_FILE_BYTES) {
+    status.textContent = 'ファイルが大きすぎます（上限 ' + MAX_FILE_BYTES / 1024 / 1024 + 'MB）。';
     return;
   }
   busy = true;
