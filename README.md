@@ -1,2 +1,17 @@
 # mermaid-to-marp
-Mermaid Live Editor でつくったファイルを marp に貼り付けるときのサイズ指定を自動追記するツール
+
+Mermaid Live Editor でつくったファイルを marp に貼り付けるときのサイズ指定を自動追記するツールです。
+
+2026年12月時点で、marp では、スライドの中で直接 mermaid 記法を図として使うことができません。
+Mermaid Live Editor を使うと mermaid 記法から SVG を作成することができますが、そのままでは marp の図として使用することはできません（サイズの拡大・縮小が機能しません）。このツールは、そのような SVG にサイズ記述を追加し、拡大縮小が機能するように修正するものです。
+
+ツール本体の HTML は GPT-6.3 Astra が生成したものです。人間の手は加わっていません。
+
+## 使い方
+
+1. Mermaid Live Editor で SVG をダウンロードする。
+2. mermaid-to-marp HTML をブラウザで開き、そこに SVG をドロップする。
+3. 出力された {元のファイル名}-marp.svg ファイルを marp の図として使用する。
+
+ツールは HTML 内部で動作する JavaScript となっています。HTMLをダウンロードすれば、オフライン環境でも使うことができます。
+

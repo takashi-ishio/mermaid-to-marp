@@ -1,0 +1,15 @@
+
+flowchart TB
+    SubmissionDB[("提出記録DB")]
+    WebServer["提出サーバ"]
+    TestRunner["テストサーバ"]
+    
+    WebServer -->|提出の保存・参照| SubmissionDB
+    WebServer -->|"プログラム、テストデータ"| TestRunner
+    TestRunner -->|実行結果| WebServer
+
+    subgraph プログラミング学習用システム
+      WebServer
+      SubmissionDB
+      TestRunner
+    end
